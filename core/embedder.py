@@ -1,5 +1,5 @@
 import os
-import fitz  # PyMuPDF
+import fitz
 import streamlit as st
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -8,29 +8,25 @@ from langchain_core.documents import Document
 
 VECTORSTORE_PATH = "./data/vectorstore"
 UPLOADS_PATH = "./data/uploads"
-COLLECTION_NAME = "pdf_knowledge_base"
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 @st.cache_resource
 def get_embeddings():
-    """Load HuggingFace embedding model (cached for performance)."""
     return HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL)
 
 
 @st.cache_resource
-def get_vectorstore():
-    """Get or create ChromaDB vector store."""
+def get_vectorstore_for_user(user_id: int) -> Chroma:
     os.makedirs(VECTORSTORE_PATH, exist_ok=True)
     return Chroma(
-        collection_name=COLLECTION_NAME,
+        collection_name=f"user_{user_id}",
         embedding_function=get_embeddings(),
         persist_directory=VECTORSTORE_PATH,
     )
 
 
-def extract_text_from_pdf(file_bytes, filename):
-    """Extract text with page numbers from a PDF file."""
+def extract_text_from_pdf(file_bytes: bytes, filename: str) -> list[dict]:
     doc = fitz.open(stream=file_bytes, filetype="pdf")
     pages = []
     has_text = False
@@ -41,25 +37,19 @@ def extract_text_from_pdf(file_bytes, filename):
             has_text = True
             pages.append({"text": text, "page": page_num + 1, "source": filename})
     doc.close()
-
     if not has_text:
         raise ValueError(
             f"'{filename}' appears to be a scanned PDF. Text extraction may be limited."
         )
-
     return pages
 
 
-def process_and_store_pdfs(uploaded_files):
-    """
-    Read PDFs, chunk text, embed, and store in ChromaDB.
-    Returns dict with num_files and num_chunks processed.
-    """
+def process_and_store_pdfs(uploaded_files, user_id: int) -> dict:
     os.makedirs(UPLOADS_PATH, exist_ok=True)
     os.makedirs(VECTORSTORE_PATH, exist_ok=True)
 
     splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200)
-    vectorstore = get_vectorstore()
+    vectorstore = get_vectorstore_for_user(user_id)
 
     total_chunks = 0
     warnings = []
@@ -95,26 +85,22 @@ def process_and_store_pdfs(uploaded_files):
     }
 
 
-def get_indexed_documents():
-    """Return list of unique documents currently in the vector store."""
+def get_indexed_documents(user_id: int) -> list[dict]:
     try:
-        vectorstore = get_vectorstore()
+        vectorstore = get_vectorstore_for_user(user_id)
         collection = vectorstore._collection
         results = collection.get(include=["metadatas"])
-
         doc_counts = {}
         for metadata in results["metadatas"]:
             source = metadata.get("source", "Unknown")
             doc_counts[source] = doc_counts.get(source, 0) + 1
-
         return [{"name": name, "chunks": count} for name, count in doc_counts.items()]
     except Exception:
         return []
 
 
-def delete_all_documents():
-    """Delete all documents from the vector store."""
-    vectorstore = get_vectorstore()
+def delete_all_documents(user_id: int) -> None:
+    vectorstore = get_vectorstore_for_user(user_id)
     collection = vectorstore._collection
     all_ids = collection.get()["ids"]
     if all_ids:

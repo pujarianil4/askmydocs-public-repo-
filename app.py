@@ -1,7 +1,10 @@
 import streamlit as st
+from core.database import init_db
+
+init_db()
 
 st.set_page_config(
-    page_title="Rag Pipe",
+    page_title="AskMyDocs",
     page_icon="🧠",
     layout="wide",
 )
@@ -149,29 +152,43 @@ st.markdown("""
 </style>
 
 <div class="rp-page">
+""", unsafe_allow_html=True)
 
-  <nav class="rp-nav">
-    <div class="rp-logo">&#9889; Rag Pipe</div>
-    <div class="rp-nav-links">
+# Auth-aware nav
+if "user_id" in st.session_state:
+    nav_links = f"""
+      <span style="font-size:0.85rem;color:#64748b;font-family:Inter,sans-serif;">{st.session_state.user_email}</span>
       <a href="/chat" target="_self" class="rp-btn rp-btn-outline">&#128172; Chat</a>
       <a href="/admin" target="_self" class="rp-btn rp-btn-fill">&#128274; Admin</a>
-    </div>
-  </nav>
+    """
+else:
+    nav_links = """
+      <a href="/login" target="_self" class="rp-btn rp-btn-outline">&#128274; Login</a>
+      <a href="/login" target="_self" class="rp-btn rp-btn-fill">&#10024; Get Started</a>
+    """
 
+st.markdown(f"""
+<nav class="rp-nav">
+  <div class="rp-logo">&#128221; AskMyDocs</div>
+  <div class="rp-nav-links">{nav_links}</div>
+</nav>
+""", unsafe_allow_html=True)
+
+st.markdown("""
   <section class="rp-hero">
     <div class="rp-hero-badge">&#10022; AI-Powered Document Intelligence</div>
     <h1>Chat with your PDFs.<br><span class="rp-grad-text">Powered by AI.</span></h1>
-    <p>Rag Pipe lets you upload any PDF and have a natural conversation with it. Ask questions, get instant answers — grounded in your documents.</p>
+    <p>AskMyDocs lets you upload any PDF and have a natural conversation with it. Ask questions, get instant answers — grounded in your documents.</p>
     <div class="rp-hero-btns">
-      <a href="/chat" target="_self" class="rp-btn rp-btn-fill rp-btn-lg">&#128172; Start Chatting</a>
-      <a href="/admin" target="_self" class="rp-btn rp-btn-outline rp-btn-lg">&#128274; Admin Panel</a>
+      <a href="/login" target="_self" class="rp-btn rp-btn-fill rp-btn-lg">&#128172; Start Chatting</a>
+      <a href="/login" target="_self" class="rp-btn rp-btn-outline rp-btn-lg">&#10024; Get Started</a>
     </div>
   </section>
 
   <div class="rp-section">
-    <div class="rp-section-label">What is Rag Pipe?</div>
+    <div class="rp-section-label">What is AskMyDocs?</div>
     <div class="rp-section-title">Your documents, <span class="rp-grad-text">finally answerable</span></div>
-    <p class="rp-section-sub">Rag Pipe is a Retrieval-Augmented Generation (RAG) application that turns static PDFs into an intelligent, conversational knowledge base. Upload once, ask forever — and get answers that actually make sense.</p>
+    <p class="rp-section-sub">AskMyDocs is a Retrieval-Augmented Generation (RAG) application that turns static PDFs into an intelligent, conversational knowledge base. Upload once, ask forever — and get answers that actually make sense.</p>
   </div>
 
   <div class="rp-features-bg">
@@ -183,7 +200,7 @@ st.markdown("""
         <div class="rp-step">
           <div class="rp-step-num">1</div>
           <h3>Upload Your PDFs</h3>
-          <p>Head to the Admin panel and upload one or more PDF files. Rag Pipe accepts any text-based PDF document.</p>
+          <p>Head to the Admin panel and upload one or more PDF files. AskMyDocs accepts any text-based PDF document.</p>
         </div>
         <div class="rp-step">
           <div class="rp-step-num">2</div>
@@ -193,7 +210,7 @@ st.markdown("""
         <div class="rp-step">
           <div class="rp-step-num">3</div>
           <h3>Ask Anything</h3>
-          <p>Open the Chat page and start asking. Rag Pipe finds the most relevant context and generates a clear, natural answer using Groq LLM.</p>
+          <p>Open the Chat page and start asking. AskMyDocs finds the most relevant context and generates a clear, natural answer using Groq LLM.</p>
         </div>
       </div>
     </div>
@@ -203,7 +220,7 @@ st.markdown("""
     <div style="max-width: 1100px; margin: 0 auto;">
       <div class="rp-section-label">Features</div>
       <div class="rp-section-title">Everything you need, <span class="rp-grad-text">nothing you don&#39;t</span></div>
-      <p class="rp-section-sub">Built lean and fast. Rag Pipe focuses on what matters — getting you answers from your documents.</p>
+      <p class="rp-section-sub">Built lean and fast. AskMyDocs focuses on what matters — getting you answers from your documents.</p>
       <div class="rp-features-grid">
         <div class="rp-feature-card">
           <div class="rp-feature-icon">&#128194;</div>
@@ -228,7 +245,7 @@ st.markdown("""
         <div class="rp-feature-card">
           <div class="rp-feature-icon">&#128172;</div>
           <h3>General Chat</h3>
-          <p>Not everything needs a PDF. Rag Pipe handles casual conversation, greetings, and general questions naturally.</p>
+          <p>Not everything needs a PDF. AskMyDocs handles casual conversation, greetings, and general questions naturally.</p>
         </div>
         <div class="rp-feature-card">
           <div class="rp-feature-icon">&#128274;</div>
@@ -249,9 +266,9 @@ st.markdown("""
   </div>
 
   <footer class="rp-footer">
-    <div class="rp-footer-logo">&#9889; Rag Pipe</div>
+    <div class="rp-footer-logo">&#128221; AskMyDocs</div>
     <p>Built with Streamlit &middot; LangChain &middot; ChromaDB &middot; Groq</p>
-    <p>&#169; 2026 Rag Pipe. All rights reserved.</p>
+    <p>&#169; 2026 AskMyDocs. All rights reserved.</p>
   </footer>
 
 </div>
