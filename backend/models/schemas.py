@@ -23,8 +23,14 @@ class TokenResponse(BaseModel):
     user: UserInfo
 
 
+class HistoryMessage(BaseModel):
+    role: str   # "user" or "assistant"
+    content: str
+
+
 class ChatRequest(BaseModel):
     question: str
+    history: list[HistoryMessage] = []
 
 
 class SourceInfo(BaseModel):

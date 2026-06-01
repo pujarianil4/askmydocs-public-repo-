@@ -94,11 +94,16 @@ export interface ChatResponse {
   sources: Source[];
 }
 
+export interface HistoryMessage {
+  role: "user" | "assistant";
+  content: string;
+}
+
 export const chatApi = {
-  send: (question: string) =>
+  send: (question: string, history: HistoryMessage[] = []) =>
     apiFetch<ChatResponse>("/api/chat/", {
       method: "POST",
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, history }),
     }),
 };
 
@@ -108,9 +113,9 @@ export const shareApi = {
   getInfo: (token: string) =>
     apiFetch<{ owner_email: string }>(`/api/share/${token}`),
 
-  chat: (token: string, question: string) =>
+  chat: (token: string, question: string, history: HistoryMessage[] = []) =>
     apiFetch<ChatResponse>(`/api/share/${token}/chat`, {
       method: "POST",
-      body: JSON.stringify({ question }),
+      body: JSON.stringify({ question, history }),
     }),
 };

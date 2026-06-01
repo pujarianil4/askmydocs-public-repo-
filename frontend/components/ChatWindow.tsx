@@ -1,19 +1,15 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
+import type { HistoryMessage } from "@/lib/api";
 
 interface Props {
-  onSend: (question: string) => Promise<string>;
+  onSend: (question: string, history: HistoryMessage[]) => Promise<string>;
   placeholder?: string;
 }
 
 export default function ChatWindow({ onSend, placeholder = "Ask a question..." }: Props) {
-  const [messages, setMessages] = useState<Message[]>([]);
+  const [messages, setMessages] = useState<HistoryMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -30,7 +26,7 @@ export default function ChatWindow({ onSend, placeholder = "Ask a question..." }
     setMessages((m) => [...m, { role: "user", content: question }]);
     setLoading(true);
     try {
-      const answer = await onSend(question);
+      const answer = await onSend(question, messages);
       setMessages((m) => [...m, { role: "assistant", content: answer }]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Something went wrong";

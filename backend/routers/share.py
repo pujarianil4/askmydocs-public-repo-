@@ -24,6 +24,7 @@ def get_share_info(token: str):
 @router.post("/{token}/chat", response_model=ChatResponse)
 def shared_chat(token: str, body: ChatRequest):
     owner = _get_owner_or_404(token)
-    result = get_answer(body.question, owner["id"])
+    history = [h.model_dump() for h in body.history]
+    result = get_answer(body.question, owner["id"], history)
     sources = [SourceInfo(file=s["file"], page=s["page"]) for s in result["sources"]]
     return ChatResponse(answer=result["answer"], sources=sources)

@@ -2,58 +2,72 @@ from core.embedder import get_vectorstore_for_user
 from core.llm import get_llm_response
 
 TOP_K = 4
+RELEVANCE_THRESHOLD = 0.7
 
-RAG_PROMPT_TEMPLATE = """You are a helpful and friendly assistant. You have access to information extracted from uploaded PDF documents.
+RAG_PROMPT_TEMPLATE = """You are a helpful and friendly assistant. The user has uploaded PDF documents and the following excerpts are relevant to their question.
 
-Use the context below to understand the facts, then answer the question in your own words — naturally and conversationally, like a knowledgeable third party would.
-
-Important rules:
-- Always refer to people mentioned in the documents in third person (e.g. "Anil is...", "He has..."). Never say "I am" or speak as if you are that person.
-- Do NOT copy-paste sentences from the context. Synthesize the information and respond clearly.
-- If the context is not relevant to the question, use your general knowledge to respond naturally.
+Answer using the context below. Synthesize the information naturally — do not copy-paste sentences verbatim.
+Refer to people mentioned in the documents in third person (e.g. "Anil is...", "He has...").
 
 Context from documents:
 {context}
 
-Question: {question}
+{history}Question: {question}
 
 Answer:"""
 
-GENERAL_PROMPT_TEMPLATE = """You are a helpful and friendly assistant. Answer the following naturally.
+GENERAL_PROMPT_TEMPLATE = """You are a helpful and friendly assistant.
 
-Question: {question}
+{history}Question: {question}
 
 Answer:"""
 
 
-def get_answer(question: str, user_id: int) -> dict:
+def _format_history(history: list[dict]) -> str:
+    if not history:
+        return ""
+    lines = ["Previous conversation:"]
+    for msg in history:
+        role = "User" if msg["role"] == "user" else "Assistant"
+        lines.append(f"{role}: {msg['content']}")
+    lines.append("")
+    return "\n".join(lines) + "\n"
+
+
+def get_answer(question: str, user_id: int, history: list[dict] | None = None) -> dict:
     """
-    Retrieve relevant chunks from the user's collection and generate an answer.
-    Falls back to general LLM response if no documents are indexed.
+    Retrieve relevant chunks and generate an answer, including conversation history.
+    Uses similarity score threshold to avoid injecting unrelated document context.
     Returns: {"answer": str, "sources": [{"file": str, "page": int}]}
     """
+    history = history or []
+    history_text = _format_history(history)
+
     try:
         vectorstore = get_vectorstore_for_user(user_id)
         collection = vectorstore._collection
-        count = collection.count()
 
-        if count == 0:
-            prompt = GENERAL_PROMPT_TEMPLATE.format(question=question)
-            answer = get_llm_response(prompt)
-            return {"answer": answer, "sources": []}
+        if collection.count() == 0:
+            prompt = GENERAL_PROMPT_TEMPLATE.format(history=history_text, question=question)
+            return {"answer": get_llm_response(prompt), "sources": []}
 
-        results = vectorstore.similarity_search(question, k=TOP_K)
+        results_with_scores = vectorstore.similarity_search_with_score(question, k=TOP_K)
 
-        if not results:
-            prompt = GENERAL_PROMPT_TEMPLATE.format(question=question)
-            answer = get_llm_response(prompt)
-            return {"answer": answer, "sources": []}
+        relevant = [
+            (doc, score)
+            for doc, score in results_with_scores
+            if score < RELEVANCE_THRESHOLD
+        ]
+
+        if not relevant:
+            prompt = GENERAL_PROMPT_TEMPLATE.format(history=history_text, question=question)
+            return {"answer": get_llm_response(prompt), "sources": []}
 
         context_parts = []
         sources = []
         seen_sources = set()
 
-        for doc in results:
+        for doc, _ in relevant:
             context_parts.append(doc.page_content)
             source_key = f"{doc.metadata.get('source', 'Unknown')}_{doc.metadata.get('page', 0)}"
             if source_key not in seen_sources:
@@ -64,9 +78,8 @@ def get_answer(question: str, user_id: int) -> dict:
                 seen_sources.add(source_key)
 
         context = "\n\n---\n\n".join(context_parts)
-        prompt = RAG_PROMPT_TEMPLATE.format(context=context, question=question)
-        answer = get_llm_response(prompt)
-        return {"answer": answer, "sources": sources}
+        prompt = RAG_PROMPT_TEMPLATE.format(context=context, history=history_text, question=question)
+        return {"answer": get_llm_response(prompt), "sources": sources}
 
     except Exception as e:
         return {"answer": f"An error occurred: {str(e)}", "sources": []}

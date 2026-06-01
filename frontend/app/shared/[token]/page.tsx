@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { shareApi } from "@/lib/api";
+import { shareApi, type HistoryMessage } from "@/lib/api";
 import ChatWindow from "@/components/ChatWindow";
 import Link from "next/link";
 
@@ -36,8 +36,8 @@ export default function SharedPage() {
     );
   }
 
-  async function handleSend(question: string): Promise<string> {
-    const res = await shareApi.chat(token, question);
+  async function handleSend(question: string, history: HistoryMessage[]): Promise<string> {
+    const res = await shareApi.chat(token, question, history);
     return res.answer;
   }
 
