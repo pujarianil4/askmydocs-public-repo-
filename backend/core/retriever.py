@@ -4,19 +4,18 @@ from core.llm import get_llm_response
 TOP_K = 4
 RELEVANCE_THRESHOLD = 0.7
 
-RAG_PROMPT_TEMPLATE = """You are a helpful and friendly assistant. The user has uploaded PDF documents and the following excerpts are relevant to their question.
+RAG_PROMPT_TEMPLATE = """You are a helpful, friendly assistant. Answer conversationally and concisely — 2-4 sentences is ideal, never more than needed. Don't pad the response.
 
-Answer using the context below. Synthesize the information naturally — do not copy-paste sentences verbatim.
-Refer to people mentioned in the documents in third person (e.g. "Anil is...", "He has...").
+Use the context below to answer accurately. Refer to people in third person.
 
-Context from documents:
+Context:
 {context}
 
 {history}Question: {question}
 
 Answer:"""
 
-GENERAL_PROMPT_TEMPLATE = """You are a helpful and friendly assistant.
+GENERAL_PROMPT_TEMPLATE = """You are a helpful, friendly assistant. Keep replies conversational and concise — 2-4 sentences unless the question clearly needs more.
 
 {history}Question: {question}
 

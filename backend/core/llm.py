@@ -13,7 +13,7 @@ def get_llm_response(prompt: str) -> str:
             messages=[{"role": "user", "content": prompt}],
             model="llama-3.1-8b-instant",
             temperature=0.5,
-            max_tokens=1024,
+            max_tokens=300,
         )
         return chat_completion.choices[0].message.content
 
